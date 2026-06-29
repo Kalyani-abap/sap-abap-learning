@@ -1,0 +1,2 @@
+Report z_abap_git_practice.
+Write : 'Testing Git Push and Pull From Eclipse Without GUI Server'.
