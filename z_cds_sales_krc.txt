@@ -1,0 +1,28 @@
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Practice CDS View for Sales Data'
+@Metadata.ignorePropagatedAnnotations: true
+@ObjectModel.usageType:{
+    serviceQuality: #X,
+    sizeCategory: #S,
+    dataClass: #MIXED
+}
+define view entity Z_CDS_SALES_KRC
+  as select from vbak as Header
+  association [1..*] to vbap as Item on Header.vbeln = Item.vbeln
+{
+  key Header.vbeln as SalesDocument,
+      Header.erdat as CreationDate,
+      Header.ernam as CreatedBy,
+      
+      @Semantics.amount.currencyCode: 'Currency'
+      Header.netwr as NetValue,
+      Header.waerk as Currency,
+
+      /* Associated Item Data fields */
+      Item.posnr   as ItemNumber,
+      Item.matnr   as MaterialNumber,
+   @Semantics.quantity.unitOfMeasure: 'OrderUnit'
+      Item.kwmeng  as OrderQuantity,
+      Item.zieme as OrderUnit
+}
