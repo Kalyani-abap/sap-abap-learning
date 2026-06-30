@@ -1,0 +1,465 @@
+*&---------------------------------------------------------------------*
+*& Report ZTASK_PRG02
+*&---------------------------------------------------------------------*
+*&
+*&---------------------------------------------------------------------*
+REPORT ztask_prg02.
+
+TABLES:ztask_employee.
+
+TYPES: BEGIN OF ty_emp,
+
+         emp_id     TYPE ztask_employee-emp_id,
+         emp_name   TYPE ztask_employee-emp_name,
+         dept_id    TYPE ztask_employee-dept_id,
+         salary     TYPE ztask_employee-salary,
+         status     TYPE ztask_employee-status,
+         created_on TYPE ztask_employee-created_on,
+         zzcontact  TYPE ztask_employee-zzcontact,
+         zzblood    TYPE ztask_employee-zzblood,
+         zzemail    TYPE ztask_employee-zzemail,
+         sel        TYPE c1,
+         style      TYPE lvc_t_styl,
+       END OF ty_emp.
+
+
+
+DATA: gt_emp TYPE STANDARD TABLE OF ty_emp,
+      gs_emp TYPE ty_emp.
+
+DATA: gt_fcat TYPE lvc_t_fcat,
+      gs_fcat TYPE lvc_s_fcat,
+      gs_layo TYPE lvc_s_layo.
+
+DATA: gv_repid TYPE sy-repid.
+DATA: gr_grid  TYPE REF TO cl_gui_alv_grid,
+      ls_style TYPE lvc_s_styl.
+
+
+SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.
+
+  PARAMETERS:
+    rb01 RADIOBUTTON GROUP g1 DEFAULT 'X',
+    rb02 RADIOBUTTON GROUP g1.
+*    rb03 RADIOBUTTON GROUP g1,
+*    rb04 RADIOBUTTON GROUP g1.
+
+SELECTION-SCREEN END OF BLOCK b1.
+
+
+SELECTION-SCREEN BEGIN OF BLOCK b2 WITH FRAME TITLE TEXT-002.
+
+
+
+  SELECT-OPTIONS : p_empid FOR ztask_employee-emp_id NO INTERVALS NO-EXTENSION.
+  PARAMETERS:
+*    p_empid TYPE ztask_employee-emp_id,
+    p_name  TYPE ztask_employee-emp_name,
+    p_dept  TYPE ztask_employee-dept_id,
+    p_sal   TYPE ztask_employee-salary,
+    p_stat  TYPE ztask_employee-status,
+    p_cont  TYPE ztask_employee-zzcontact,
+    p_mail  TYPE ztask_employee-zzemail,
+    p_blood TYPE ztask_employee-zzblood.
+
+SELECTION-SCREEN END OF BLOCK b2.
+
+
+START-OF-SELECTION .
+
+  IF rb01 ='X'.
+    PERFORM create_emp.
+  ELSEIF rb02 = 'X'.
+    PERFORM display_emp.
+*  ELSEIF rb03 = 'X'.
+*    PERFORM update_emp.
+*  ELSEIF rb04 ='X'.
+*    PERFORM delete_emp.
+  ENDIF.
+*&---------------------------------------------------------------------*
+*& Form create_emp
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM create_emp .
+  DATA: it_db TYPE ztask_employee.
+
+  it_db-emp_id     = p_empid-low.
+  it_db-emp_name   = p_name.
+  it_db-dept_id    = p_dept.
+  it_db-salary     = p_sal.
+  it_db-status     = p_stat.
+  it_db-zzcontact  = p_cont.
+  it_db-zzemail    = p_mail.
+  it_db-zzblood    = p_blood.
+  it_db-created_on = sy-datum.
+
+  INSERT ztask_employee FROM it_db.
+
+  CLEAR it_db.
+
+  IF sy-subrc EQ 0.
+    MESSAGE 'Employee created successfully' TYPE 'S'.
+  ELSE.
+    MESSAGE 'Error while creating employee' TYPE 'E'.
+  ENDIF.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form display_emp
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM display_emp .
+
+
+  SELECT
+      emp_id,
+      emp_name,
+      dept_id,
+      salary,
+      status,
+      created_on,
+      zzcontact,
+      zzemail,
+      zzblood
+      FROM ztask_employee
+      INTO CORRESPONDING FIELDS OF TABLE @gt_emp
+      WHERE emp_id IN @p_empid.
+
+
+  LOOP AT gt_emp INTO gs_emp.
+     CLEAR gs_emp-style.
+
+    ls_style-fieldname = 'CREATED_ON'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'DEPT_ID'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'EMP_ID'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'EMP_NAME'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'SALARY'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'SEL'.
+    ls_style-style = cl_gui_alv_grid=>mc_style_hotspot.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'STATUS'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'ZZBLOOD'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'ZZCONTACT'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    ls_style-fieldname = 'ZZEMAIL'.
+    ls_style-style     = cl_gui_alv_grid=>mc_style_disabled.
+    APPEND ls_style TO gs_emp-style.
+
+    MODIFY gt_emp FROM gs_emp.
+  ENDLOOP.
+
+
+  PERFORM build_fcat.
+  PERFORM display_alv.
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form update_emp
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+*FORM update_emp .
+*
+*  UPDATE ztask_employee
+*     SET emp_name = p_name
+*        dept_id   = p_dept
+*        salary    = p_sal
+*        status    = p_stat
+*        zzcontact = p_cont
+*        zzemail   = p_mail
+*        zzblood   = p_blood
+*    WHERE emp_id = p_empid.
+*
+*
+*  IF sy-subrc EQ 0.
+*    MESSAGE 'Employee Updated Successfully' TYPE 'S'.
+*  ELSE.
+*    MESSAGE 'Update Fail' TYPE 'E'.
+*  ENDIF.
+*
+*
+*ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form delete_emp
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+*FORM delete_emp .
+*  DELETE FROM ztask_employee WHERE emp_id = p_empid.
+*
+*  IF sy-subrc EQ 0.
+*    MESSAGE ' Data deleted Successfully' TYPE 'S'.
+*  ELSE.
+*    MESSAGE ' Delete Failed' TYPE 'E'.
+*  ENDIF.
+*
+*ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form build_fcat
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM build_fcat .
+
+
+*FIELD-SYMBOLS:<fcat> type slis_fieldcat_alv.
+
+  CLEAR gt_fcat.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING FIELD-SYMBOL(<fcat>).
+  <fcat>-fieldname = 'SEL'.
+  <fcat>-checkbox  = 'X'.
+*  <fcat>-hotspot = 'X'.
+  <fcat>-scrtext_m = 'Select'.
+  <fcat>-col_pos = 1.
+
+  gs_layo-box_fname = 'SEL'.
+  gs_layo-edit = 'X'.
+  gs_layo-stylefname = 'STYLE'.
+
+
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'EMP_ID'.
+  <fcat>-scrtext_m = 'Employee ID'.
+*  <fcat>-hotspot = 'X'.
+  <fcat>-key       = 'X'.
+  <fcat>-col_pos = 2.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'EMP_NAME'.
+  <fcat>-scrtext_m = 'Employee Name'.
+  <fcat>-edit   = 'X'.
+  <fcat>-col_pos = 3.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'DEPT_ID'.
+  <fcat>-scrtext_m = 'Department'.
+  <fcat>-col_pos = 4.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'SALARY'.
+  <fcat>-scrtext_m = 'Salary'.
+  <fcat>-do_sum    = 'X'.
+  <fcat>-edit   = 'X'.
+  <fcat>-col_pos = 5.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'STATUS'.
+  <fcat>-scrtext_m = 'Status'.
+  <fcat>-edit   = 'X'.
+  <fcat>-col_pos = 6.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'CREATED_ON'.
+  <fcat>-scrtext_m = 'Created On'.
+  <fcat>-col_pos = 7.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'ZZCONTACT'.
+  <fcat>-scrtext_m = 'Contact No'.
+  <fcat>-edit   = 'X'.
+  <fcat>-col_pos = 8.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'ZZEMAIL'.
+  <fcat>-scrtext_m = 'Email'.
+  <fcat>-edit   = 'X'.
+  <fcat>-col_pos = 9.
+
+  APPEND INITIAL LINE TO gt_fcat ASSIGNING <fcat>.
+  <fcat>-fieldname = 'ZZBLOOD'.
+  <fcat>-scrtext_m = 'Blood Group'.
+  <fcat>-col_pos = 10.
+
+
+
+ENDFORM.
+*&---------------------------------------------------------------------*
+*& Form display_alv
+*&---------------------------------------------------------------------*
+*& text
+*&---------------------------------------------------------------------*
+*& -->  p1        text
+*& <--  p2        text
+*&---------------------------------------------------------------------*
+FORM display_alv .
+  gv_repid = sy-repid.
+
+  SORT gt_emp BY emp_id.
+  CALL FUNCTION 'REUSE_ALV_GRID_DISPLAY_LVC'
+    EXPORTING
+      i_callback_program       = gv_repid
+      i_callback_pf_status_set = 'SET_PF_STATUS'
+      i_callback_user_command  = 'USER_COMMAND'
+      is_layout_lvc            = gs_layo
+      it_fieldcat_lvc          = gt_fcat
+      i_default                = 'X'
+    TABLES
+      t_outtab                 = gt_emp
+    EXCEPTIONS
+      program_error            = 1
+      OTHERS                   = 2.
+  IF sy-subrc <> 0.
+* Implement suitable error handling here
+  ENDIF.
+
+
+
+
+
+*  CALL FUNCTION 'REUSE_ALV_GRID_DISPLAY_LVC'
+*    EXPORTING
+*      i_callback_program       = gv_repid
+*      i_callback_user_command  = 'USER_COMMAND'
+*      i_callback_pf_status_set = 'SET_PF_STATUS'
+*      is_layout                = gs_layo
+*      it_fieldcat              = gt_fcat
+*    TABLES
+*      t_outtab                 = gt_emp
+*    EXCEPTIONS
+*      program_error            = 1
+*      OTHERS                   = 2.
+
+
+
+ENDFORM.
+
+FORM set_pf_status USING rt_extab TYPE slis_t_extab.
+  SET PF-STATUS 'ZSTATUS1'.
+ENDFORM.
+
+FORM user_command USING r_ucomm LIKE sy-ucomm
+                    rs_selfield TYPE slis_selfield.
+
+
+  CALL FUNCTION 'GET_GLOBALS_FROM_SLVC_FULLSCR'
+    IMPORTING
+      e_grid = gr_grid.
+
+
+  IF gr_grid IS NOT INITIAL.
+    gr_grid->check_changed_data( ).
+  ENDIF.
+
+
+  CASE r_ucomm.
+    WHEN '&IC1'.
+
+      IF rs_selfield-fieldname <> 'SEL'.
+        RETURN.
+      ENDIF.
+
+
+      READ TABLE gt_emp INDEX rs_selfield-tabindex INTO gs_emp.
+      IF sy-subrc NE 0.
+        RETURN.
+      ENDIF.
+
+      CLEAR gs_emp-style.
+
+      IF gs_emp-sel = 'X'.
+        CLEAR ls_style.
+
+
+        ls_style-fieldname = 'EMP_NAME'.
+        ls_style-style = cl_gui_alv_grid=>mc_style_enabled.
+        APPEND ls_style TO gs_emp-style.
+
+        ls_style-fieldname = 'SALARY'.
+        ls_style-style = cl_gui_alv_grid=>mc_style_enabled.
+        APPEND ls_style TO gs_emp-style.
+
+        ls_style-fieldname = 'STATUS'.
+        ls_style-style = cl_gui_alv_grid=>mc_style_enabled.
+        APPEND ls_style TO gs_emp-style.
+
+        ls_style-fieldname = 'ZZCONTACT'.
+        ls_style-style = cl_gui_alv_grid=>mc_style_enabled.
+        APPEND ls_style TO gs_emp-style.
+
+        ls_style-fieldname = 'ZZEMAIL'.
+        ls_style-style = cl_gui_alv_grid=>mc_style_enabled.
+        APPEND ls_style TO gs_emp-style.
+
+*      ELSE.
+*        ls_style-fieldname = '*'.
+*        ls_style-style = cl_gui_alv_grid=>mc_style_disabled.
+*        APPEND ls_style TO gs_emp-style.
+      ENDIF.
+*
+      MODIFY gt_emp INDEX rs_selfield-tabindex FROM gs_emp.
+      rs_selfield-refresh = 'X'.
+
+    WHEN 'UPDATE'.
+      LOOP AT gt_emp INTO gs_emp WHERE sel = 'X'.
+
+        UPDATE ztask_employee
+        SET emp_name = gs_emp-emp_name
+            dept_id = gs_emp-dept_id
+            salary = gs_emp-salary
+            status = gs_emp-status
+            zzcontact = gs_emp-zzcontact
+            zzblood = gs_emp-zzblood
+            zzemail = gs_emp-zzemail
+            WHERE emp_id = gs_emp-emp_id.
+      ENDLOOP.
+      MESSAGE 'Record Updated Successfully' TYPE 'S'.
+
+
+    WHEN 'DELETE'.
+      LOOP AT gt_emp INTO gs_emp WHERE sel ='X'.
+        DELETE FROM ztask_employee WHERE emp_id = gs_emp-emp_id.
+      ENDLOOP.
+      MESSAGE 'Record Deleted Successfully' TYPE 'S'.
+
+
+      DELETE gt_emp WHERE sel = 'X'.
+      rs_selfield-refresh = 'X'.
+
+
+  ENDCASE.
+
+  rs_selfield-refresh = 'X'.
+ENDFORM.
