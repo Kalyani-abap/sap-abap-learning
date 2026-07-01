@@ -1,0 +1,36 @@
+Report z_abap_practice_02.
+
+
+TYPES: BEGIN OF ty_po_data,
+         ebeln TYPE ebeln, " Purchase Order Number
+         ebelp TYPE ebelp, " Item Number
+         matnr TYPE matnr, " Material Number
+         werks TYPE werks_d, " Plant
+       END OF ty_po_data.
+
+DATA: lt_po_list TYPE TABLE OF ty_po_data,
+      ls_po_line TYPE ty_po_data.
+
+
+PARAMETER: p_ebeln TYPE ebeln OBLIGATORY. " Input field for PO Number
+
+
+START-OF-SELECTION.
+
+  SELECT k~ebeln, p~ebelp, p~matnr, p~werks
+    FROM ekko AS k
+    INNER JOIN ekpo AS p ON k~ebeln = p~ebeln
+    INTO TABLE @lt_po_list
+    WHERE k~ebeln = @p_ebeln.
+
+
+  IF lt_po_list IS NOT INITIAL.
+    LOOP AT lt_po_list INTO ls_po_line.
+      WRITE: / 'PO:', ls_po_line-ebeln, 
+               'Item:', ls_po_line-ebelp, 
+               'Material:', ls_po_line-matnr, 
+               'Plant:', ls_po_line-werks.
+    ENDLOOP.
+  ELSE.
+    WRITE: 'No purchase order data found for the given selection.'.
+  ENDIF.
