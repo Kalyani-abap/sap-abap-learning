@@ -1,0 +1,2 @@
+Report z_corporate_git_test.
+WRITE : 'Hello! This Change is safely isolated in my feature branch'.
