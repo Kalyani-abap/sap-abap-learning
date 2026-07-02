@@ -65,7 +65,7 @@ FORM display_sales_data.
              15 ls_vbak-erdat,
              30 ls_vbak-ernam,
              45 ls_vbak-netwr CURRENCY 'INR'.
-    ENDLOOP.
+    ENDLOOP..
 
   ELSE.
     WRITE: / 'No data available to display.'.
