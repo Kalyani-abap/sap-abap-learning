@@ -1,10 +1,14 @@
-*Starting s  compltetly fresh practice project from scratch*
+REPORT z_sales_order_tracker.
+
 *----------------------------------------------------------------------*
-* HEADLINE: Technical Blueprint for Modular Sales Order Report
-* OBJECTIVE: Define data dictionary structures and modular layout
+* REPORT: Z_SALES_ORDER_TRACKER
+* DESCRIPTION: Optimized Sales Order Tracker with Selection Screen Filters
 *----------------------------------------------------------------------*
 
-" Step 2a: Define types using standard VBAK table fields
+" Step 1: Declare Dictionary Tables for Selection Screen References
+TABLES: vbak.
+
+" Step 2: Define Custom Output Data Structures
 TYPES: BEGIN OF ty_vbak,
          vbeln TYPE vbak-vbeln, " Sales Document Number
          erdat TYPE vbak-erdat, " Creation Date
@@ -12,49 +16,57 @@ TYPES: BEGIN OF ty_vbak,
          netwr TYPE vbak-netwr, " Net Value of Sales Order
        END OF ty_vbak.
 
-" Step 2b: Define Internal Table and Work Area for processing
+" Step 3: Define Internal Tables and Work Areas
 DATA: lt_vbak TYPE STANDARD TABLE OF ty_vbak,
       ls_vbak TYPE ty_vbak.
 
-" Step 2c: Map out main execution flow using Subroutines (Forms)
+" Step 4: Define User Interactive Selection Screen Block
+SELECTION-SCREEN: BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.
+  SELECT-OPTIONS: s_vbeln FOR vbak-vbeln. " Input field for Sales Order filter
+SELECTION-SCREEN: END OF BLOCK b1.
+
+" Step 5: Main Execution Flow Event Control
 START-OF-SELECTION.
   PERFORM fetch_sales_data.
   PERFORM display_sales_data.
-  *----------------------------------------------------------------------*
+
+*----------------------------------------------------------------------*
 * SUBROUTINE: fetch_sales_data
-* OBJECTIVE: Fetch key fields from VBAK for the first 100 records
+* OBJECTIVE: Fetch records matching the user's input criteria
 *----------------------------------------------------------------------*
 FORM fetch_sales_data.
-  
+
   SELECT vbeln, erdat, ernam, netwr
     FROM vbak
+      WHERE vbeln IN @s_vbeln
     INTO TABLE @lt_vbak
+
     UP TO 100 ROWS.
-    
+
   IF sy-subrc <> 0.
     MESSAGE 'No sales orders found matching criteria.' TYPE 'I'.
-  END-IF.
-  
+  ENDIF.
+
 ENDFORM.
 
 *----------------------------------------------------------------------*
 * SUBROUTINE: display_sales_data
-* OBJECTIVE: Loop through data and display a clean basic list output
+* OBJECTIVE: Loop and output data in a clean report format
 *----------------------------------------------------------------------*
 FORM display_sales_data.
 
   IF lt_vbak IS NOT INITIAL.
-    
+
     WRITE: / 'Sales Doc', 15 'Creation Date', 30 'Created By', 45 'Net Value'.
     ULINE.
-    
+
     LOOP AT lt_vbak INTO ls_vbak.
-      WRITE: / ls_vbak-vbeln, 
-             15 ls_vbak-erdat, 
-             30 ls_vbak-ernam, 
+      WRITE: / ls_vbak-vbeln,
+             15 ls_vbak-erdat,
+             30 ls_vbak-ernam,
              45 ls_vbak-netwr CURRENCY 'INR'.
     ENDLOOP.
-    
+
   ELSE.
     WRITE: / 'No data available to display.'.
   ENDIF.
