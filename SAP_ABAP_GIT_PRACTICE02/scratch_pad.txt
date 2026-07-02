@@ -20,3 +20,43 @@ DATA: lt_vbak TYPE STANDARD TABLE OF ty_vbak,
 START-OF-SELECTION.
   PERFORM fetch_sales_data.
   PERFORM display_sales_data.
+  *----------------------------------------------------------------------*
+* SUBROUTINE: fetch_sales_data
+* OBJECTIVE: Fetch key fields from VBAK for the first 100 records
+*----------------------------------------------------------------------*
+FORM fetch_sales_data.
+  
+  SELECT vbeln, erdat, ernam, netwr
+    FROM vbak
+    INTO TABLE @lt_vbak
+    UP TO 100 ROWS.
+    
+  IF sy-subrc <> 0.
+    MESSAGE 'No sales orders found matching criteria.' TYPE 'I'.
+  END-IF.
+  
+ENDFORM.
+
+*----------------------------------------------------------------------*
+* SUBROUTINE: display_sales_data
+* OBJECTIVE: Loop through data and display a clean basic list output
+*----------------------------------------------------------------------*
+FORM display_sales_data.
+
+  IF lt_vbak IS NOT INITIAL.
+    
+    WRITE: / 'Sales Doc', 15 'Creation Date', 30 'Created By', 45 'Net Value'.
+    ULINE.
+    
+    LOOP AT lt_vbak INTO ls_vbak.
+      WRITE: / ls_vbak-vbeln, 
+             15 ls_vbak-erdat, 
+             30 ls_vbak-ernam, 
+             45 ls_vbak-netwr CURRENCY 'INR'.
+    ENDLOOP.
+    
+  ELSE.
+    WRITE: / 'No data available to display.'.
+  ENDIF.
+
+ENDFORM.
