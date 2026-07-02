@@ -1,1 +1,22 @@
-Starting s  compltetly fresh practice project from scratch
+*Starting s  compltetly fresh practice project from scratch*
+*----------------------------------------------------------------------*
+* HEADLINE: Technical Blueprint for Modular Sales Order Report
+* OBJECTIVE: Define data dictionary structures and modular layout
+*----------------------------------------------------------------------*
+
+" Step 2a: Define types using standard VBAK table fields
+TYPES: BEGIN OF ty_vbak,
+         vbeln TYPE vbak-vbeln, " Sales Document Number
+         erdat TYPE vbak-erdat, " Creation Date
+         ernam TYPE vbak-ernam, " Created By User
+         netwr TYPE vbak-netwr, " Net Value of Sales Order
+       END OF ty_vbak.
+
+" Step 2b: Define Internal Table and Work Area for processing
+DATA: lt_vbak TYPE STANDARD TABLE OF ty_vbak,
+      ls_vbak TYPE ty_vbak.
+
+" Step 2c: Map out main execution flow using Subroutines (Forms)
+START-OF-SELECTION.
+  PERFORM fetch_sales_data.
+  PERFORM display_sales_data.
